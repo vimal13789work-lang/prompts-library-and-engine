@@ -5,14 +5,14 @@
 
   App.views.learn = () => {
     const D = LearnData, dl = rows => el("dl", {}, rows.flatMap(([a, b]) => [el("dt", { textContent: T(a) }), el("dd", { textContent: typeof b === "string" ? b : T(b) })]));
-    return el("section", { className: "work single" }, el("h2", { textContent: L("प्रॉम्प्ट लिखना सीखो", "Learn to write prompts") }),
+    return el("div", { className: "single" }, App.head("learn", L("प्रॉम्प्ट लिखना सीखो", "Learn to write prompts"), L("छोटे पाठ, असली उदाहरण और एक क्विज़।", "Short lessons, real examples and a quiz.")), el("section", { className: "work" },
       el("p", { className: "lead" }, el("strong", { textContent: L("आज का चैलेंज: ", "Today's challenge: ") }), T(D.challenges[dayNo() % D.challenges.length])),
       App.fold(L("छोटा कोर्स, 6 पाठ", "Short course, 6 lessons"), () => D.lessons.map(([a, b]) => el("div", { className: "lesson" }, el("h3", { textContent: T(a) }), el("p", { textContent: T(b) }))), true),
       App.fold(L("कमज़ोर और अच्छा प्रॉम्प्ट", "Weak and strong prompts"), () => D.pairs.map(p => el("div", { className: "lesson" }, el("p", { className: "bad-line" }, el("strong", { textContent: L("कमज़ोर: ", "Weak: ") }), T(p.bad)), el("p", {}, el("strong", { textContent: L("अच्छा: ", "Strong: ") }), T(p.good)), el("p", { className: "need", textContent: T(p.why) })))),
       App.fold(L("आम गलतियाँ और उनका हल", "Common problems and fixes"), () => dl(D.mistakes)),
       App.fold(L("कौन सा AI किस काम के लिए", "Which AI for which job"), () => [dl(D.which), el("p", { className: "need", textContent: L("AI जल्दी बदलते हैं, इसलिए दो में आज़माकर देखो।", "AIs change quickly, so try your prompt in two of them.") })]),
       App.fold(L("AI के शब्दों का मतलब", "AI words explained"), () => dl(D.glossary)),
-      App.fold(L("क्विज़, 5 सवाल", "Quiz, 5 questions"), quiz));
+      App.fold(L("क्विज़, 5 सवाल", "Quiz, 5 questions"), quiz)));
   };
   function quiz() {
     const box = el("div"), D = LearnData.quiz; let n = 0, right = 0;
@@ -32,10 +32,9 @@
     const known = ids => ids.map(id => App.find(id)).filter(Boolean);
     const saved = (list, name) => D[list].length ? el("ul", { className: "items" }, D[list].map(x => el("li", {}, el("div", { className: "item-head" }, el("h3", { textContent: x.title || "…" }), el("span", { className: "item-buttons" }, App.copyButton(L("कॉपी करो", "Copy"), () => x.text, x.title), btn(L("हटाओ", "Remove"), () => { Store.remove(list, x.id); App.render(); }))), el("p", { textContent: x.text }), App.more(() => x.text, x.title)))) : none(name);
     const top = Object.entries(D.copies).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => [App.find(id), n]).filter(x => x[0]);
-    return el("section", { className: "work single" }, el("h2", { textContent: L("मेरा", "Mine") }),
-      el("p", { className: "need", textContent: L("यह सब सिर्फ़ इसी ब्राउज़र में रहता है। ब्राउज़र का डेटा मिटाने पर यह भी मिट जाएगा, इसलिए बैकअप रखो।", "All of this stays in this browser only. Clearing browser data removes it, so keep a backup.") }),
+    return el("div", { className: "single" }, App.head("mine", L("मेरा", "Mine"), L("यह सब सिर्फ़ इसी ब्राउज़र में रहता है। ब्राउज़र का डेटा मिटाने पर यह भी मिट जाएगा, इसलिए बैकअप रखो।", "All of this stays in this browser only. Clearing browser data removes it, so keep a backup.")), el("section", { className: "work" },
       App.fold(L("मेरे जोड़े प्रॉम्प्ट", "Prompts I added"), added, true),
-      App.fold(L("पसंदीदा", "Favourites"), () => (known(D.favs).length ? el("ul", { className: "list" }, known(D.favs).map(p => link(p.id, T(p.t)))) : none(L("किसी प्रॉम्प्ट के ☆ पर दबाओ, वह यहाँ आ जाएगा।", "Press ☆ on a prompt and it will appear here."))), true),
+      App.fold(L("पसंदीदा", "Favourites"), () => (known(D.favs).length ? el("div", { className: "grid" }, known(D.favs).map(App.card)) : none(L("किसी प्रॉम्प्ट के ☆ पर दबाओ, वह यहाँ आ जाएगा।", "Press ☆ on a prompt and it will appear here."))), true),
       App.fold(L("सेव किए प्रॉम्प्ट", "Saved prompts"), () => saved("saved", L("“और विकल्प” में “सेव करो” दबाओ, वह यहाँ आ जाएगा।", "Use “Save to Mine” under “More options”."))),
       App.fold(L("हाल में कॉपी किए", "Recently copied"), () => (D.recent.length ? el("ul", { className: "items" }, D.recent.map(r => el("li", {}, el("div", { className: "item-head" }, el("h3", { textContent: r.title }), App.copyButton(L("कॉपी करो", "Copy"), () => r.text, r.title, r.id)), el("p", { textContent: r.text })))) : none(L("अभी कुछ कॉपी नहीं किया।", "Nothing copied yet.")))),
       App.fold(L("मैंने सबसे ज़्यादा कॉपी किए", "My most copied"), () => (top.length ? el("ul", { className: "list" }, top.map(([p, n]) => link(p.id, T(p.t), L(`${n} बार`, n === 1 ? "once" : `${n} times`)))) : none(L("अभी कुछ कॉपी नहीं किया।", "Nothing copied yet.")))),
@@ -44,7 +43,7 @@
       App.fold(L("कई स्टेप वाली चेन", "Multi-step chains"), chains, App.openMine === "chains"),
       App.fold(L("दो प्रॉम्प्ट की तुलना", "Compare two prompts"), compare, !!App.compare),
       App.fold(L("फोन से बाहर क्या गया", "What left this device"), () => (D.activity.length ? el("ul", { className: "list log" }, D.activity.map(x => el("li", {}, el("strong", { textContent: L((x.to === "browser" ? "ब्राउज़र की कंपनी" : x.to === "share" ? "आपकी चुनी हुई ऐप" : x.to) + " को ", "") + (x.what === "photo" ? L("फोटो", "Photo") : x.what === "voice" ? L("आवाज़", "Voice") : L("टेक्स्ट", "Text")) + L("", " to " + (x.to === "browser" ? "your browser's company" : x.to === "share" ? "the app you chose" : x.to)) }), el("small", { textContent: new Date(x.at).toLocaleString(App.ui === "hi" ? "hi-IN" : "en-IN") })))) : none(L("इस साइट से अभी तक कुछ बाहर नहीं गया।", "Nothing has been sent from this site."))), App.openMine === "log"),
-      App.fold(L("सेटिंग और बैकअप", "Settings and backup"), settings));
+      App.fold(L("सेटिंग और बैकअप", "Settings and backup"), settings)));
   };
 
   function added() {

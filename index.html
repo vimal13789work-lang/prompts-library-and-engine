@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://api.mistral.ai http://localhost:11434; base-uri 'none'; form-action 'none'">
 <title>प्रॉम्प्ट लाइब्रेरी</title>
 <meta name="description" content="तैयार AI प्रॉम्प्ट, हिंदी और अंग्रेज़ी में। कॉपी करो और ChatGPT, Gemini या Claude में डालो। बिना इंटरनेट के भी चलता है।">
-<meta name="theme-color" content="#202a6b">
+<meta name="theme-color" content="#25103a">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,17 +15,18 @@
 <script src="theme.js"></script>
 </head>
 <body>
-<header class="top">
-  <h1 id="title"></h1>
+<header class="top"><div class="top-in">
+  <a class="brand" href="#home"><img src="icons/icon-192.png" alt="" width="40" height="40"><strong id="title"></strong></a>
+  <nav class="tabs" id="tabs"></nav>
   <div class="top-links">
     <a id="connect" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"></a>
-    <button id="ui-lang" class="link" type="button"></button>
+    <button id="ui-lang" class="lang" type="button"></button>
   </div>
-</header>
+</div></header>
 <section class="panel" id="panel" aria-labelledby="g-title" hidden></section>
-<nav class="tabs" id="tabs"></nav>
 <main id="view"></main>
 <footer class="foot"><span id="net"></span> <a id="net-link" href="#mine"></a> <button id="install" class="link" type="button" hidden></button></footer>
+<div id="toast" class="toast" role="status"></div>
 <dialog id="ask"></dialog>
 <div id="print"></div>
 <script src="vendor/qrcode.js"></script>
@@ -38,6 +39,7 @@
 <script src="looks.js"></script>
 <script src="learn.js"></script>
 <script src="engine.js"></script>
+<script src="art.js"></script>
 <script src="store.js"></script>
 <script src="ai.js"></script>
 <script src="ui.js"></script>

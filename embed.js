@@ -8,5 +8,5 @@
   const make = (tag, props) => Object.assign(document.createElement(tag), props), text = make("p", { textContent: p[lang] });
   const b = make("button", { type: "button", className: "main", textContent: hi ? "कॉपी करो" : "Copy", async onclick() { try { await navigator.clipboard.writeText(p[lang]); b.textContent = hi ? "कॉपी हो गया" : "Copied"; } catch { getSelection().selectAllChildren(text); } } });
   document.documentElement.lang = lang;
-  document.getElementById("box").append(make("h2", { textContent: PromptEngine.at(p.t, lang) }), text, b);
+  document.getElementById("box").append(Object.assign(document.createElement("div"), { className: "embed-art", innerHTML: Art.of(p) }), make("h2", { textContent: PromptEngine.at(p.t, lang) }), text, b);
 })();

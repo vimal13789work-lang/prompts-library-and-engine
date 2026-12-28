@@ -105,3 +105,10 @@ test("only ai.js and the offline worker make network requests", () => {
   for (const f of fs.readdirSync(root).filter(f => /\.(js|html|css)$/.test(f) && !["ai.js", "sw.js"].includes(f)))
     assert.ok(!/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|src="https?:|url\(["']?https?:|rel="stylesheet" href="http/.test(fs.readFileSync(path.join(root, f), "utf8")), f);
 });
+test("every prompt has a picture and every picture draws", () => {
+  const A = require("../art.js"), F = require("../festivals.js"), O = require("../occasions.js");
+  for (const p of [...all, ...F.prompts, ...O, ...E.expand(require("../ready.js"), all)]) { const s = A.of(p); assert.ok(s.startsWith("<svg") && !/undefined|NaN/.test(s), p.id); }
+  for (const p of [...all, ...O]) assert.ok(A.PICK[p.id], "no picture chosen for " + p.id);
+  for (const f of F.festivals) assert.ok(A.FEST[f.id], f.id);
+  for (const n of A.names) assert.ok(!/undefined|NaN/.test(A.named(n, "teal", "rays")), n);
+});

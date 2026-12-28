@@ -19,9 +19,8 @@
       return text;
     };
     const labels = { role: L("रोल: AI कौन बने?", "Role: who should the AI be?"), context: L("कॉन्टेक्स्ट: पीछे की बात क्या है?", "Context: what is the background?"), action: L("एक्शन: क्या करना है?", "Action: what should it do?"), output: L("आउटपुट: नतीजा कैसा चाहिए?", "Output: what should the result look like?") };
-    const about = el("select", { id: "about", onchange() { cat = about.value; build = E.startBuild(BuilderData[cat], build); lookPicks = {}; App.render(); $("about").focus(); } }, PromptData.categories.map(c => el("option", { value: c.id, textContent: T(c.t) })));
-    about.value = cat;
-    const rows = [el("label", { className: "part" }, el("span", { textContent: L("किस बारे में है?", "What is it about?") }), about)];
+    const rows = [el("div", { className: "part", aria: { role: "group", label: L("किस बारे में है?", "What is it about?") } }, el("span", { textContent: L("किस बारे में है?", "What is it about?") }), el("div", { className: "pics", id: "about" }, PromptData.categories.map(c =>
+      el("button", { type: "button", data: { cat: c.id }, aria: { pressed: c.id === cat }, onclick() { cat = c.id; build = E.startBuild(BuilderData[cat], build); lookPicks = {}; App.render(); $("about").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); } }, App.pic(Art.category(c.id)), T(c.t)))))];
     for (const key of ["role", "context", "action", "output"]) {
       const picks = key === "context" ? [] : preset[key];
       const input = el("input", { type: "text", id: "b-" + key, lang, value: E.partOf(preset, build, key, lang), oninput() { build[key] = { own: input.value }; input.classList.remove("empty"); mark(); refresh(); } });
@@ -53,18 +52,17 @@
     };
     const usedExtras = Object.keys(lookPicks).length || build.length || build.avoid || build.example;
 
-    const node = el("section", { className: "work single" },
-      el("div", { className: "work-head" }, el("h2", { id: "name", textContent: L("अपना प्रॉम्प्ट बनाओ", "Build your own prompt") }), App.langButtons(App.render)),
-      el("p", { className: "need", textContent: L("पाँच हिस्से भरो, प्रॉम्प्ट अपने आप बनता जाएगा। सिर्फ़ एक्शन भरना ज़रूरी है।", "Fill in the five parts and the prompt writes itself. Only the action is required.") }),
+    const node = el("div", { className: "single" }, App.head("build", L("अपना प्रॉम्प्ट बनाओ", "Build your own prompt"), L("पाँच हिस्से भरो, प्रॉम्प्ट अपने आप बनता जाएगा। सिर्फ़ एक्शन भरना ज़रूरी है।", "Fill in the five parts and the prompt writes itself. Only the action is required."), App.langButtons(App.render)), el("section", { className: "work" },
+      
       el("div", { className: "builder" }, rows,
         App.fold(LOOK_CATS.includes(cat) ? L("कैमरा, रोशनी, स्टाइल, रंग और बाकी विकल्प", "Camera, light, style, colours and more") : L("लंबाई, उदाहरण और बाकी विकल्प", "Length, example and more"), extras, usedExtras),
         el("h3", { textContent: L("तैयार प्रॉम्प्ट", "Your prompt") }), preview),
-      el("div", { className: "row" }, App.copyButton(L("प्रॉम्प्ट कॉपी करो", "Copy prompt"), finished, L("मेरा बनाया प्रॉम्प्ट", "My own prompt")), App.improveButton(finished, better, st, () => job),
+      el("div", { className: "row" }, App.copyButton(L("प्रॉम्प्ट कॉपी करो", "Copy prompt"), finished, L("मेरा बनाया प्रॉम्प्ट", "My own prompt"), "", "main big"), App.improveButton(finished, better, st, () => job),
         btn(L("सेव करो", "Save"), () => { const text = finished(); if (text) { Store.add("saved", { title: E.partOf(preset, build, "action", lang).slice(0, 60), text }); App.say(st, L("“मेरा” टैब में सेव हो गया।", "Saved in the Mine tab.")); } }, "second")),
       App.toNote(), st, better, check,
       App.fold(L("पुराने वर्ज़न", "Earlier versions"), () => (Store.data.history.length ? el("ul", { className: "items" }, Store.data.history.map(h => el("li", {}, el("small", { textContent: new Date(h.at).toLocaleString(App.ui === "hi" ? "hi-IN" : "en-IN") }), el("p", { textContent: h.text }), App.copyButton(L("कॉपी करो", "Copy"), () => h.text, h.title, "", "second"))))
         : el("p", { textContent: L("कॉपी या सेव किए गए प्रॉम्प्ट यहाँ दिखेंगे।", "Prompts you copy or save will show here.") }))),
-      App.more(finished, L("मेरा बनाया प्रॉम्प्ट", "My own prompt"), { json: () => { compose(); return E.asJson(preset, build, lang); } }));
+      App.more(finished, L("मेरा बनाया प्रॉम्प्ट", "My own prompt"), { json: () => { compose(); return E.asJson(preset, build, lang); } })));
     refresh();
     return node;
   };

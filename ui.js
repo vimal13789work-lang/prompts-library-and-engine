@@ -15,6 +15,14 @@
     n.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
     return n;
   };
+  // Our own drawings and icons only; nothing a person typed ever goes through here.
+  const draw = html => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; };
+  App.pic = draw;
+  const ICONS = {"search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M16 16l5 5\"/>", "mic": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3\"/>", "photo": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.500\"/><path d=\"M4 17l5-4 3 2 4-4 5 5\"/>", "file": "<path d=\"M6 3h8l4 4v14H6zM14 3v5h4\"/>", "sliders": "<path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>", "wand": "<path d=\"M4 20L15 9M14 4v3M20 10h-3M18 5l-2 2M9 5v2M19 15v2\"/>", "dice": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "back": "<path d=\"M15 5l-7 7 7 7\"/>", "home": "<path d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/>", "grid": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.500\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.500\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.500\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.500\"/>", "lamp": "<path d=\"M12 3c3 4 2 6 0 7-2-1-3-3 0-7zM3 13h18c-1 5-5 7-9 7s-8-2-9-7z\"/>", "build": "<path d=\"M4 20l1-4L16 5l3 3L8 19zM14 7l3 3\"/>", "spark": "<path d=\"M12 3c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9z\"/>", "book": "<path d=\"M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14\"/>", "heart": "<path d=\"M12 20C5 15 3 11 4 8c1-4 6-4 8 0 2-4 7-4 8 0 1 3-1 7-8 12z\"/>"};
+  App.icon = name => draw(`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`);
+  // Colours a banner with a picture's ink. Yellow and sky blue need dark letters.
+  App.paint = (node, ink) => { const dark = ["#ffb400", "#38aee6"].includes(ink[0]); node.style.setProperty("--b", dark ? ink[0] : `color-mix(in srgb, ${ink[0]} 86%, #25103a)`); node.style.setProperty("--b2", ink[1]); node.style.setProperty("--on-b", dark ? "#25103a" : "#ffffff"); };
+  App.head = (key, title, text, extra) => { const h = el("header", { className: "page-head" }, el("div", { className: "head-art" }, draw(Art.extra(key))), el("div", {}, el("h1", { textContent: title }), text && el("p", { textContent: text })), extra); return h; };
   const btn = App.btn = (text, onclick, cls) => el("button", { type: "button", className: cls || "plain", textContent: text, onclick });
   // <details> whose content is made the first time it is opened.
   App.fold = (title, make, open) => {
@@ -59,7 +67,15 @@
       return false;
     }
     Store.copied(id || "", title, text);
+    App.toast();
     return true;
+  };
+  // After a copy: say so, and offer the places to paste it.
+  let hide;
+  App.toast = () => {
+    const go = (name, url) => el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: name });
+    $("toast").replaceChildren(el("strong", { textContent: L("कॉपी हो गया।", "Copied.") }), el("span", { textContent: L(" अब यहाँ पेस्ट करो: ", " Now paste it in: ") }), go("ChatGPT", "https://chatgpt.com/"), go("Gemini", "https://gemini.google.com/"), go("Claude", "https://claude.ai/new"));
+    $("toast").classList.add("on"); clearTimeout(hide); hide = setTimeout(() => $("toast").classList.remove("on"), 6000);
   };
   // A copy button that says "Copied" for a moment. getText may return "" to stop.
   App.copyButton = (label, getText, title, id, cls) => {
@@ -120,7 +136,7 @@
   });
 
   // The prompt as a picture, 1080 pixels wide.
-  App.card = async (title, text) => {
+  App.imageCard = async (title, text) => {
     await Promise.all([document.fonts.load('700 56px "Baloo 2"', title), document.fonts.load("400 34px Mukta", text)]).catch(() => {});
     const c = el("canvas", { width: 1080 }), g = c.getContext("2d"), W = 920;
     const wrap = (font, s) => {
@@ -130,9 +146,9 @@
     };
     const F1 = '700 56px "Baloo 2", sans-serif', F2 = "400 34px Mukta, sans-serif", a = wrap(F1, title), b = wrap(F2, text);
     c.height = 200 + a.length * 76 + b.length * 54;
-    g.fillStyle = "#dfe7f7"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#e5402c"; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = "#fff"; g.fillRect(40, 40, 1000, c.height - 80);
-    g.fillStyle = "#202a6b"; g.fillRect(40, 40, 1000, 14);
+    g.fillStyle = "#ffcb3b"; g.fillRect(40, 40, 1000, 14); g.fillStyle = "#25103a";
     let y = 140; g.font = F1; for (const l of a) { g.fillText(l, 80, y); y += 76; }
     y += 14; g.font = F2; for (const l of b) { g.fillText(l, 80, y); y += 54; }
     return new Promise(done => c.toBlob(done, "image/png"));
@@ -151,7 +167,7 @@
         navigator.share && use(L("शेयर करो", "Share"), text => navigator.share({ title, text }).then(() => Store.sent("share", "text")).catch(() => {})),
         opts.link && onWeb && btn(L("लिंक कॉपी करो", "Copy link"), async () => { if (await App.copyText(App.linkTo(hash()), title)) App.say(st, L("लिंक कॉपी हो गया।", "Link copied.")); }),
         use(L("QR कोड", "QR code"), text => App.showQR(opts.link && onWeb ? App.linkTo(hash()) : text)),
-        use(L("इमेज कार्ड", "Image card"), async text => App.download(App.fileName(title) + ".png", await App.card(title, text))),
+        use(L("इमेज कार्ड", "Image card"), async text => App.download(App.fileName(title) + ".png", await App.imageCard(title, text))),
         use(L("PDF या प्रिंट", "PDF or print"), text => App.print([[title, text]])),
         use(L("टेक्स्ट फाइल", "Text file"), text => App.download(App.fileName(title) + ".txt", title + "\n\n" + text)),
         use(L("Excel के लिए CSV", "CSV for Excel"), text => App.download(App.fileName(title) + ".csv", App.csv([[L("नाम", "Title"), L("प्रॉम्प्ट", "Prompt")], [title, text]]), "text/csv;charset=utf-8")),
@@ -188,6 +204,7 @@
   App.fillable = [...PromptData.prompts, ...PackData.prompts];
   App.ready = [...OccasionData, ...E.expand(ReadyData, App.fillable)];
   App.festive = FestivalData.prompts;
+  App.total = () => App.fillable.length + App.ready.length + App.festive.length;
   App.find = id => App.fillable.find(p => p.id === id) || App.ready.find(p => p.id === id) || App.festive.find(p => p.id === id)
     || App.mine().find(p => p.id === id);
   App.open = p => { location.hash = Object.keys(p.s).length ? p.id : "ready?show=" + p.id; };

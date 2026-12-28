@@ -4,9 +4,10 @@
 
 | टैब | काम |
 |---|---|
-| सीधे कॉपी करो | पूरे तैयार प्रॉम्प्ट |
+| होम | अगला त्योहार, कैटेगरी और चुने हुए प्रॉम्प्ट |
+| प्रॉम्प्ट: सीधे कॉपी करो | पूरे तैयार प्रॉम्प्ट |
 | त्योहार | आने वाले त्योहार और हर एक के 4 प्रॉम्प्ट |
-| बदलकर कॉपी करो | पीली जगह बदलो और कॉपी करो |
+| प्रॉम्प्ट: बदलकर कॉपी करो | पीली जगह बदलो और कॉपी करो |
 | अपना बनाओ | रोल, कॉन्टेक्स्ट, एक्शन, आउटपुट, कंस्ट्रेंट्स |
 | AI से करो | यूज़र की अपनी API key से: Gemini, Groq, OpenRouter, Mistral, या कंप्यूटर का Ollama |
 | सीखो | कोर्स, क्विज़, शब्दकोश |
@@ -32,6 +33,8 @@
 | `ready.js`, `occasions.js` | Complete prompts |
 | `festivals.js` | Festivals. **Add the moving dates for each new year here; 2027 is filled in.** |
 | `builder-data.js`, `looks.js` | Suggestions in the builder, and the ready chains |
+| `art.js` | The picture on every prompt. Add a prompt's id to `PICK` to choose its picture and colour. |
+| `styles.css` | Colours are at the top. Red is only for the main action, yellow only for things you can change. |
 | `learn.js` | Lessons, quiz, glossary |
 | `ai.js` | AI companies and model names |
 | `embed.html` | "Prompt of the day" box to put in another page |

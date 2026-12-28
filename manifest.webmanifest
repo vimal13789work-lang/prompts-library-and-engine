@@ -1,2 +1,2 @@
-{ "name": "प्रॉम्प्ट लाइब्रेरी", "short_name": "प्रॉम्प्ट", "description": "तैयार AI प्रॉम्प्ट, हिंदी और अंग्रेज़ी में", "lang": "hi", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#dfe7f7", "theme_color": "#202a6b",
+{ "name": "प्रॉम्प्ट लाइब्रेरी", "short_name": "प्रॉम्प्ट", "description": "तैयार AI प्रॉम्प्ट, हिंदी और अंग्रेज़ी में", "lang": "hi", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f6f3fc", "theme_color": "#25103a",
   "icons": [ { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

@@ -4,7 +4,7 @@
    - dist/extension/: the same site as a browser extension (load it unpacked) */
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const root = path.join(__dirname, ".."), at = (...p) => path.join(root, ...p), read = f => fs.readFileSync(at(f));
-const E = require("../engine.js"), fill = [...require("../prompts.js").prompts, ...require("../packs.js").prompts], F = require("../festivals.js");
+const Art = require("../art.js"), E = require("../engine.js"), fill = [...require("../prompts.js").prompts, ...require("../packs.js").prompts], F = require("../festivals.js");
 const ready = [...require("../occasions.js"), ...E.expand(require("../ready.js"), fill), ...F.prompts];
 
 const files = fs.readdirSync(root).filter(f => /\.(html|js|css|webmanifest)$/.test(f) && f !== "sw.js").concat(...["fonts", "vendor", "icons"].map(d => fs.readdirSync(at(d)).filter(f => !f.endsWith(".txt")).map(f => d + "/" + f))).sort();
@@ -35,7 +35,7 @@ const page = (title, desc, body) => `<!doctype html>\n<html lang="hi"><head><met
 const all = [...fill, ...ready];
 for (const p of all) {
   const link = "../#" + (Object.keys(p.s).length ? p.id : "ready?show=" + p.id);
-  fs.writeFileSync(at("p", p.id + ".html"), page(`${p.t[0]} | ${p.t[1]} AI prompt`, example(p, "hi").slice(0, 150), `<article class="work single"><h1>${esc(p.t[0])}</h1><p>${esc(example(p, "hi"))}</p><h2 lang="en">${esc(p.t[1])}</h2><p lang="en">${esc(example(p, "en"))}</p><p><a class="go" href="${esc(link)}">इसे बदलो और कॉपी करो</a></p><p><a href="index.html">सभी प्रॉम्प्ट</a></p></article>`));
+  fs.writeFileSync(at("p", p.id + ".html"), page(`${p.t[0]} | ${p.t[1]} AI prompt`, example(p, "hi").slice(0, 150), `<article class="work single"><div class="page-art">${Art.of(p)}</div><h1>${esc(p.t[0])}</h1><p>${esc(example(p, "hi"))}</p><h2 lang="en">${esc(p.t[1])}</h2><p lang="en">${esc(example(p, "en"))}</p><p><a class="go" href="${esc(link)}">इसे बदलो और कॉपी करो</a></p><p><a href="index.html">सभी प्रॉम्प्ट</a></p></article>`));
 }
 fs.writeFileSync(at("p", "index.html"), page("सभी AI प्रॉम्प्ट", "हिंदी और अंग्रेज़ी के तैयार AI प्रॉम्प्ट की पूरी लिस्ट", `<section class="work single"><h1>सभी प्रॉम्प्ट</h1><ul class="list">${all.map(p => `<li><a href="${esc(p.id)}.html">${esc(p.t[0])}</a></li>`).join("")}</ul></section>`));
 
