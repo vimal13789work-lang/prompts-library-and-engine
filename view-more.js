@@ -34,24 +34,22 @@
     const top = Object.entries(D.copies).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => [App.find(id), n]).filter(x => x[0]);
     return el("section", { className: "work single" }, el("h2", { textContent: L("मेरा", "Mine") }),
       el("p", { className: "need", textContent: L("यह सब सिर्फ़ इसी ब्राउज़र में रहता है। ब्राउज़र का डेटा मिटाने पर यह भी मिट जाएगा, इसलिए बैकअप रखो।", "All of this stays in this browser only. Clearing browser data removes it, so keep a backup.") }),
+      App.fold(L("मेरे जोड़े प्रॉम्प्ट", "Prompts I added"), added, true),
       App.fold(L("पसंदीदा", "Favourites"), () => (known(D.favs).length ? el("ul", { className: "list" }, known(D.favs).map(p => link(p.id, T(p.t)))) : none(L("किसी प्रॉम्प्ट के ☆ पर दबाओ, वह यहाँ आ जाएगा।", "Press ☆ on a prompt and it will appear here."))), true),
       App.fold(L("सेव किए प्रॉम्प्ट", "Saved prompts"), () => saved("saved", L("“और विकल्प” में “सेव करो” दबाओ, वह यहाँ आ जाएगा।", "Use “Save to Mine” under “More options”."))),
       App.fold(L("हाल में कॉपी किए", "Recently copied"), () => (D.recent.length ? el("ul", { className: "items" }, D.recent.map(r => el("li", {}, el("div", { className: "item-head" }, el("h3", { textContent: r.title }), App.copyButton(L("कॉपी करो", "Copy"), () => r.text, r.title, r.id)), el("p", { textContent: r.text })))) : none(L("अभी कुछ कॉपी नहीं किया।", "Nothing copied yet.")))),
       App.fold(L("मैंने सबसे ज़्यादा कॉपी किए", "My most copied"), () => (top.length ? el("ul", { className: "list" }, top.map(([p, n]) => link(p.id, T(p.t), L(`${n} बार`, n === 1 ? "once" : `${n} times`)))) : none(L("अभी कुछ कॉपी नहीं किया।", "Nothing copied yet.")))),
       App.fold(L("मेरी गैलरी", "My gallery"), () => { const g = el("div", { className: "samples" }), draw = async () => { const all = await Samples.all(); g.replaceChildren(...(all.length ? all.sort((a, b) => b.at - a.at).map(x => App.sampleView(x, draw)) : [none(L("प्रॉम्प्ट के “नमूना” हिस्से में अपना नतीजा जोड़ो। फोटो इसी फोन में रहेगी।", "Add your results under “Samples” on a prompt. Photos stay on this device."))])); }; draw(); return g; }),
-      App.fold(L("मेरे टेम्पलेट", "My templates"), templates, App.openMine === "templates"),
+      
       App.fold(L("कई स्टेप वाली चेन", "Multi-step chains"), chains, App.openMine === "chains"),
       App.fold(L("दो प्रॉम्प्ट की तुलना", "Compare two prompts"), compare, !!App.compare),
       App.fold(L("फोन से बाहर क्या गया", "What left this device"), () => (D.activity.length ? el("ul", { className: "list log" }, D.activity.map(x => el("li", {}, el("strong", { textContent: L((x.to === "browser" ? "ब्राउज़र की कंपनी" : x.to === "share" ? "आपकी चुनी हुई ऐप" : x.to) + " को ", "") + (x.what === "photo" ? L("फोटो", "Photo") : x.what === "voice" ? L("आवाज़", "Voice") : L("टेक्स्ट", "Text")) + L("", " to " + (x.to === "browser" ? "your browser's company" : x.to === "share" ? "the app you chose" : x.to)) }), el("small", { textContent: new Date(x.at).toLocaleString(App.ui === "hi" ? "hi-IN" : "en-IN") })))) : none(L("इस साइट से अभी तक कुछ बाहर नहीं गया।", "Nothing has been sent from this site."))), App.openMine === "log"),
       App.fold(L("सेटिंग और बैकअप", "Settings and backup"), settings));
   };
 
-  function templates() {
-    const D = Store.data, st = App.status(), title = el("input", { type: "text" }), text = el("textarea", { rows: 4, placeholder: L("{दुकान} के लिए {चीज़} का पोस्टर बनाओ…", "Make a poster of {item} for {shop}…") });
-    return [el("p", { className: "need", textContent: L("जो जगह बदलनी हो उसे { } में लिखो। वह पीली खाली जगह बन जाएगी।", "Put anything that changes in { }. It becomes a yellow blank.") }),
-      el("label", { className: "part" }, el("span", { textContent: L("नाम", "Name") }), title), el("label", { className: "part" }, el("span", { textContent: L("टेम्पलेट", "Template") }), text),
-      btn(L("टेम्पलेट सेव करो", "Save template"), () => { if (!title.value.trim() || !text.value.trim()) return App.say(st, L("नाम और टेम्पलेट दोनों भरो।", "Fill in both the name and the template."), true); Store.add("templates", { title: title.value.trim(), text: text.value.trim() }); App.openMine = "templates"; App.render(); }, "second"), st,
-      el("ul", { className: "list" }, D.templates.map(x => el("li", { className: "with-x" }, el("a", { href: "#my-" + x.id }, el("strong", { textContent: x.title })), btn(L("हटाओ", "Remove"), () => { Store.remove("templates", x.id); App.openMine = "templates"; App.render(); }))))];
+  function added() {
+    return [btn(L("नया प्रॉम्प्ट जोड़ो", "Add a new prompt"), () => App.addPrompt(), "second"),
+      el("ul", { className: "items" }, App.mine().map(p => el("li", {}, el("div", { className: "item-head" }, el("h3", {}, el("a", { href: Object.keys(p.s).length ? "#" + p.id : "#ready?show=" + p.id, textContent: T(p.t) })), App.ownTools(p)), el("p", { textContent: p.hi }))))];
   }
   function chains() {
     const st = App.status(), title = el("input", { type: "text" }), text = el("textarea", { rows: 5, placeholder: L("हर लाइन में एक स्टेप", "One step per line") });
@@ -76,6 +74,6 @@
       el("h3", { textContent: L("बैकअप", "Backup") }), el("p", { className: "need", textContent: L("बैकअप में फोटो और API key नहीं होती।", "The backup does not include photos or API keys.") }),
       btn(L("बैकअप डाउनलोड करो", "Download backup"), () => App.download("prompt-library-backup.json", Store.export(), "application/json"), "second"), el("label", { className: "part" }, el("span", { textContent: L("बैकअप वापस लाओ", "Restore a backup") }), file),
       el("h3", { textContent: L("कीबोर्ड शॉर्टकट", "Keyboard shortcuts") }), el("p", {}, el("kbd", { textContent: "/" }), L(" सर्च, ", " search, "), el("kbd", { textContent: "C" }), L(" खुला प्रॉम्प्ट कॉपी, ", " copy the open prompt, "), el("kbd", { textContent: "1" }), "–", el("kbd", { textContent: "7" }), L(" टैब", " tabs")),
-      el("h3", { textContent: L("सब मिटाओ", "Delete everything") }), btn(L("मेरा सारा डेटा मिटाओ", "Delete all my data"), async () => { if (await App.confirm(L("सब मिटा दें?", "Delete everything?"), L("पसंदीदा, सेव किए प्रॉम्प्ट, फोटो और API key इस ब्राउज़र से हट जाएँगे। यह वापस नहीं आएगा।", "Favourites, saved prompts, photos and API keys will be removed from this browser. This cannot be undone."), L("सब मिटाओ", "Delete everything"))) { await Store.clear(); location.reload(); } }, "second"), st];
+      el("h3", { textContent: L("सब मिटाओ", "Delete everything") }), btn(L("मेरा सारा डेटा मिटाओ", "Delete all my data"), async () => { if (await App.confirm(L("सब मिटा दें?", "Delete everything?"), L("जोड़े और सेव किए प्रॉम्प्ट, पसंदीदा, फोटो और API key इस ब्राउज़र से हट जाएँगे। यह वापस नहीं आएगा।", "Added and saved prompts, favourites, photos and API keys will be removed from this browser. This cannot be undone."), L("सब मिटाओ", "Delete everything"))) { await Store.clear(); location.reload(); } }, "second"), st];
   }
 })();

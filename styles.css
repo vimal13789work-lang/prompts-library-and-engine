@@ -110,3 +110,5 @@ dialog { width: min(92vw, 480px); max-height: 88vh; overflow: auto; padding: 24p
 .browse .plain { background: var(--tint); }
 .chips + .part, .chips + ol, .chips + p { margin-top: 18px; }
 body.embed { padding: 0; } .page { padding-block: 24px; } .page h1 { font-size: 1.7rem; margin-bottom: 8px; } .page h2 { font-size: 1.25rem; margin-top: 20px; }
+.wide { width: 100%; margin-top: 12px; }
+small.own { padding: 0 8px; background: var(--slot); color: var(--on-slot); border-radius: 3px; }

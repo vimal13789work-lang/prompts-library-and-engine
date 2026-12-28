@@ -13,9 +13,9 @@
   App.item = p => {
     const title = T(p.t), text = () => p[App.lang];
     return el("li", { data: { id: p.id } },
-      el("div", { className: "item-head" }, el("h3", { textContent: title }), App.needText(p) && el("small", { textContent: App.needText(p) }),
+      el("div", { className: "item-head" }, el("h3", { textContent: title }), p.own && el("small", { className: "own", textContent: L("मेरा", "Mine") }), App.needText(p) && el("small", { textContent: App.needText(p) }),
         el("span", { className: "item-buttons" }, App.star(p.id), App.copyButton(L("कॉपी करो", "Copy"), text, title, p.id))),
-      el("p", { lang: App.lang, textContent: text() }),
+      el("p", { lang: p.own ? "" : App.lang, textContent: text() }), App.ownTools(p),
       App.fold(L("नमूना और मेरा अनुभव", "Samples and my experience"), () => [App.samples(p, text), ...App.feedback(p.id)]),
       App.more(text, title, { id: p.id, link: "ready?show=" + p.id }));
   };
@@ -44,9 +44,10 @@
         el("label", { className: "check" }, el("input", { type: "checkbox", checked: f.fresh, onchange(e) { f.fresh = e.target.checked; update(); } }), L("सिर्फ़ नए", "Only new")),
         btn(L("फिल्टर हटाओ", "Clear filters"), () => { f = blank(); q = ""; App.render(); }),
         btn(L("यह पूरी लिस्ट डाउनलोड करो", "Download this whole list"), () => {
-          const list = App.tab === "ready" ? readyList() : pick(App.fillable);
+          const list = App.tab === "ready" ? readyList() : fillList();
           App.download("prompts.csv", App.csv([[L("नाम", "Title"), L("प्रॉम्प्ट", "Prompt")], ...list.map(p => [T(p.t), p.s && Object.keys(p.s).length ? E.fill(p, stateOf(p), App.lang).text : p[App.lang]])]), "text/csv;charset=utf-8");
         })), active),
+      btn(L("नया प्रॉम्प्ट जोड़ो", "Add a new prompt"), () => App.addPrompt(), "second wide"),
       el("div", { className: "tools" }, btn(L("मेरे लिए चुनो", "Help me choose"), wizard), btn(L("कुछ भी दिखाओ", "Surprise me"), () => {
         const list = App.tab === "ready" ? App.ready : App.fillable; App.open(list[Math.floor(Math.random() * list.length)]);
       })));
@@ -66,7 +67,9 @@
   }
 
   const countText = n => (n ? L(`${n} प्रॉम्प्ट`, n === 1 ? "1 prompt" : `${n} prompts`) : L("कुछ नहीं मिला। छोटा शब्द लिखो या फिल्टर हटाओ।", "Nothing found. Try a shorter word or clear the filters."));
-  const readyList = () => pick(q ? [...App.ready, ...App.festive] : App.ready);
+  const blanks = p => Object.keys(p.s).length > 0;
+  const readyList = () => pick([...App.mine().filter(p => !blanks(p)), ...App.ready, ...(q ? App.festive : [])]);
+  const fillList = () => pick([...App.mine().filter(blanks), ...App.fillable]);
   const inDays = u => (u.days === 0 ? L("आज", "today") : u.days === 1 ? L("कल", "tomorrow") : L(`${u.days} दिन बाद`, `in ${u.days} days`));
 
   /* ---------- Just copy ---------- */
@@ -158,7 +161,7 @@
       btn(L("वापस लिस्ट पर", "Back to the list"), () => { location.hash = "fill"; }, "back link"),
       el("div", { className: "work-head" }, el("h2", { id: "name", tabIndex: -1, textContent: title }), el("div", { className: "row" }, App.star(p.id), App.langButtons(App.render))),
       App.needLong(p) && el("p", { className: "need", textContent: App.needLong(p) }),
-      sentence,
+      App.ownTools(p), sentence,
       el("div", { className: "row" }, App.copyButton(L("प्रॉम्प्ट कॉपी करो", "Copy prompt"), finished, title, p.id), App.improveButton(finished, better, st, () => job), speak),
       App.toNote(), st, better, folds,
       App.fold(L("यह क्यों काम करता है", "Why this works"), () => [el("p", { textContent: T(LearnData.why[p.cat]) }), el("p", { className: "need", textContent: L("इनमें चलेगा: ", "Works in: ") + E.toolsFor(p).join(", ") })]),
@@ -171,11 +174,12 @@
 
   App.views.fill = (args, p) => {
     if (p) { current = p; if ([...args].length) states[p.id] = E.fromLink(p, location.hash.split("?").slice(1).join("?")); }
+    else if (current.own) current = App.find(current.id) || App.fillable[0]; // it may have been edited or removed
     document.body.classList.toggle("open", !!p);
     const list = el("ul", { className: "list", id: "list" }), count = el("p", { className: "count", id: "count", aria: { live: "polite" } });
     const update = () => {
-      const found = pick(App.fillable); count.textContent = countText(found.length);
-      list.replaceChildren(...found.map(x => el("li", {}, el("a", { href: "#" + x.id, aria: x === current ? { current: "true" } : {} }, el("strong", { textContent: T(x.t) }), App.needText(x) && el("small", { textContent: App.needText(x) })))));
+      const found = fillList(); count.textContent = countText(found.length);
+      list.replaceChildren(...found.map(x => el("li", {}, el("a", { href: "#" + x.id, aria: x.id === current.id ? { current: "true" } : {} }, el("strong", { textContent: T(x.t) }), x.own && el("small", { className: "own", textContent: L("मेरा", "Mine") }), App.needText(x) && el("small", { textContent: App.needText(x) })))));
     };
     const side = browse(update); side.append(count, list); update();
     return el("div", { className: "two" }, side, work(current));

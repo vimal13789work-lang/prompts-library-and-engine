@@ -114,11 +114,11 @@
     return out;
   }
 
-  // A person's own template: any {name} becomes a blank to fill in.
+  // A prompt the person added: any {name} in it becomes a blank to fill in.
   function fromTemplate(x) {
     const s = {};
     for (const p of parts(x.text)) if (p.slot) s[p.slot] = { l: [p.slot, p.slot], x: [p.slot, p.slot] };
-    return { id: "my-" + x.id, cat: "mine", need: "", k: "", t: [x.title, x.title], hi: x.text, en: x.text, s };
+    return { id: "my-" + x.id, own: x.id, cat: x.cat || "mine", need: x.need || "", k: "mera my", t: [x.title, x.title], hi: x.text, en: x.text, s };
   }
 
   // Words that are the same, new in b, or only in a.

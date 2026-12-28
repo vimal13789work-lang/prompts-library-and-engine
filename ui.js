@@ -189,8 +189,38 @@
   App.ready = [...OccasionData, ...E.expand(ReadyData, App.fillable)];
   App.festive = FestivalData.prompts;
   App.find = id => App.fillable.find(p => p.id === id) || App.ready.find(p => p.id === id) || App.festive.find(p => p.id === id)
-    || Store.data.templates.map(E.fromTemplate).find(p => p.id === id);
-  App.open = p => { location.hash = Object.keys(p.s).length || p.cat === "mine" ? p.id : "ready?show=" + p.id; };
+    || App.mine().find(p => p.id === id);
+  App.open = p => { location.hash = Object.keys(p.s).length ? p.id : "ready?show=" + p.id; };
+
+  // Prompts the person added. They show in the same lists as the built-in ones.
+  App.mine = () => Store.data.templates.map(E.fromTemplate);
+  App.addPrompt = async old => {
+    const saved = await App.dialog(old ? L("प्रॉम्प्ट बदलो", "Edit prompt") : L("नया प्रॉम्प्ट जोड़ो", "Add a new prompt"), close => {
+      const st = App.status(), title = el("input", { type: "text", id: "new-title", maxLength: 80, value: old ? old.title : "", placeholder: L("जैसे: दादी की फोटो साफ करो", "For example: Clean up grandma's photo") });
+      const text = el("textarea", { id: "new-text", rows: 6, value: old ? old.text : "", placeholder: L("पूरा प्रॉम्प्ट यहाँ लिखो या पेस्ट करो", "Write or paste the whole prompt here") });
+      const pick = (id, options, value) => { const s = el("select", { id }, options.map(([v, t]) => el("option", { value: v, textContent: t }))); s.value = value; return s; };
+      const cat = pick("new-cat", PromptData.categories.map(c => [c.id, App.T(c.t)]), old && old.cat || "write");
+      const need = pick("new-need", [["", L("कुछ नहीं", "Nothing")], ["photo", L("फोटो", "A photo")], ["file", L("फाइल", "A file")]], old && old.need || "");
+      const part = (label, node) => el("label", { className: "part" }, el("span", { textContent: label }), node);
+      return [part(L("नाम", "Name"), title), part(L("प्रॉम्प्ट", "Prompt"), text),
+        el("p", { className: "need", textContent: L("जो शब्द हर बार बदलना हो, उसे { } में लिखो, जैसे {नाम}। वह पीली खाली जगह बन जाएगा।", "Put any word that changes each time in { }, such as {name}. It becomes a yellow blank.") }),
+        el("div", { className: "pair" }, part(L("कैटेगरी", "Category"), cat), part(L("साथ में क्या लगेगा", "What it needs"), need)), st,
+        el("div", { className: "row" }, btn(L("सेव करो", "Save"), () => {
+          const x = { title: title.value.trim(), text: text.value.trim(), cat: cat.value, need: need.value }, bad = !x.title ? title : !x.text ? text : null;
+          if (bad) { bad.focus(); return App.say(st, bad === title ? L("पहले नाम लिखो।", "Write a name first.") : L("पहले प्रॉम्प्ट लिखो।", "Write the prompt first."), true); }
+          if (!(old ? Store.update("templates", old.id, x) : Store.add("templates", x, 1000))) return App.say(st, L("सेव नहीं हुआ। ब्राउज़र में जगह देखो या प्राइवेट विंडो बंद करो।", "It was not saved. Check the browser's storage or leave private browsing."), true);
+          close(old ? old.id : Store.data.templates[0].id);
+        }, "main"), btn(L("रहने दो", "Cancel"), () => close(), "second"))];
+    });
+    if (!saved) return;
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the browser not to clear it
+    const p = App.find("my-" + saved), before = location.hash; App.open(p);
+    if (location.hash === before) App.render(true);
+  };
+  App.ownTools = p => p.own && el("span", { className: "tools" }, btn(L("बदलो", "Edit"), () => App.addPrompt(Store.data.templates.find(x => x.id === p.own))), btn(L("हटाओ", "Remove"), async () => {
+    if (!(await App.confirm(L("यह प्रॉम्प्ट हटा दें?", "Remove this prompt?"), App.T(p.t), L("हटाओ", "Remove")))) return;
+    Store.remove("templates", p.own); if (location.hash.includes(p.id)) location.hash = "ready"; else App.render();
+  }));
   App.ofDay = () => { const all = [...App.ready, ...App.fillable], d = new Date(); return all[(Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) * 37) % all.length]; };
   App.date = d => d.toLocaleDateString(App.ui === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
   root.App = App;

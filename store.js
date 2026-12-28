@@ -20,6 +20,7 @@
       save();
     },
     add(list, item, max) { data[list] = [Object.assign({ id: id(), at: Date.now() }, item), ...data[list]].slice(0, max || 200); return save(); },
+    update(list, itemId, change) { data[list] = data[list].map(x => (x.id === itemId ? Object.assign({}, x, change) : x)); return save(); },
     remove(list, itemId) { data[list] = data[list].filter(x => x.id !== itemId); save(); },
     // One line for everything that leaves the device. The content itself is not kept.
     sent(to, what) { this.add("activity", { to, what }, 100); if (this.onSent) this.onSent(); },
