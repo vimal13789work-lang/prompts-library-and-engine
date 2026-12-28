@@ -24,7 +24,7 @@
 - Run: open `index.html`, or serve the folder with any web server (needed for offline use and installing).
 - After any change: `node tools/build.js`. It refreshes `sw.js` (offline files), `p/` (one page per prompt) and `dist/extension/` (load it unpacked in Chrome).
 - Test: `node --test tests/*.test.js`
-- Host: upload the folder to any static host.
+- Host: Cloudflare publishes every push to `main` at https://prompts.privacy360.online. `.assetsignore` lists what stays out of the site.
 
 | File | What to edit it for |
 |---|---|

@@ -17,7 +17,14 @@ self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c =>
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k.startsWith("prompt-library-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return; // AI requests go straight through
-  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE), path = e.request.url.split(/[?#]/)[0];
+    // Hosts such as Cloudflare serve embed.html as /embed, so try both.
+    const hit = await c.match(path) || (e.request.mode === "navigate" && await c.match(path + ".html"));
+    if (!hit) return fetch(e.request);
+    // A saved answer that came through a redirect is refused for page loads, so pass on a clean copy.
+    return hit.redirected ? new Response(hit.body, { status: hit.status, headers: hit.headers }) : hit;
+  })());
 });
 `);
 

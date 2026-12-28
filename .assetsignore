@@ -1,0 +1,8 @@
+.git
+.gitignore
+.assetsignore
+node_modules
+tests
+tools
+dist
+README.md
