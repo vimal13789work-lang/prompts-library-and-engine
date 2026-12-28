@@ -15,9 +15,6 @@
     ["photo-style", ["पेंसिल स्केच बनाओ", "Pencil sketch"], { mood: 2 }],
     ["photo-style", ["3D कार्टून बनाओ", "3D cartoon"], { style: 3 }],
 
-    ["festival-poster", ["दिवाली का पोस्टर", "Diwali poster"], { text: ["शुभ दीपावली", "Happy Diwali"] }],
-    ["festival-poster", ["होली का स्टेटस", "Holi status"], { festival: 1, size: 1, text: ["होली की शुभकामनाएँ", "Happy Holi"] }],
-    ["festival-poster", ["नए साल का पोस्टर", "New Year poster"], { festival: 2, text: ["नया साल मुबारक", "Happy New Year"] }],
     ["product-shot", ["सामान की फोटो, सफेद बैकग्राउंड", "Product photo on white"], {}],
     ["product-shot", ["सामान की फोटो, लकड़ी की मेज़ पर", "Product photo on a wooden table"], { surface: 1 }],
 

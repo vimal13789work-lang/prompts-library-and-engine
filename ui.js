@@ -1,0 +1,197 @@
+/* Shared helpers: language, elements, dialogs, and the "More" menu every prompt has. */
+(function (root) {
+  const E = PromptEngine;
+  const okLang = v => (v === "en" ? "en" : "hi");
+  const App = { ui: okLang(Store.get("ui")), views: {}, prefill: null };
+  App.lang = okLang(Store.get("prompt-lang") || App.ui);
+  const L = App.L = (hi, en) => (App.ui === "hi" ? hi : en);
+  const T = App.T = pair => E.at(pair, App.ui);
+  const $ = App.$ = id => document.getElementById(id);
+
+  const el = App.el = (tag, props, ...kids) => {
+    const { aria, data, ...rest } = props || {}, n = Object.assign(document.createElement(tag), rest);
+    for (const [k, v] of Object.entries(aria || {})) n.setAttribute(k === "role" ? "role" : "aria-" + k, v);
+    Object.assign(n.dataset, data || {});
+    n.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
+    return n;
+  };
+  const btn = App.btn = (text, onclick, cls) => el("button", { type: "button", className: cls || "plain", textContent: text, onclick });
+  // <details> whose content is made the first time it is opened.
+  App.fold = (title, make, open) => {
+    const d = el("details", { className: "fold" }, el("summary", { textContent: title }));
+    let done = false;
+    const fillIn = () => { if (!done && d.open) { done = true; d.append(el("div", { className: "fold-in" }, make(d))); } };
+    d.ontoggle = fillIn;
+    if (open) { d.open = true; fillIn(); }
+    return d;
+  };
+  App.status = () => el("p", { className: "status", aria: { role: "status" } });
+  App.say = (node, text, bad) => { node.textContent = text; node.className = "status" + (bad ? " bad" : ""); };
+
+  App.langButtons = redraw => el("div", { className: "plang", aria: { role: "group", label: L("प्रॉम्प्ट की भाषा", "Prompt language") } }, ["hi", "en"].map(l =>
+    el("button", { type: "button", lang: l, textContent: l === "hi" ? "हिंदी" : "English", aria: { pressed: l === App.lang }, onclick() { App.lang = l; Store.set("prompt-lang", l); redraw(); } })));
+
+  // Opens a dialog. body(close) returns its content; the promise gives what close() was called with.
+  App.dialog = (title, body) => new Promise(done => {
+    const d = $("ask");
+    if (d.open) d.close();
+    let answer;
+    const close = v => { answer = v; d.close(); };
+    d.replaceChildren(el("h2", { textContent: title, id: "ask-title" }), ...[body(close)].flat());
+    d.setAttribute("aria-labelledby", "ask-title");
+    d.onclose = () => { d.replaceChildren(); done(answer); };
+    d.showModal();
+  });
+  App.confirm = (title, text, yes, no) => App.dialog(title, close => [el("p", { textContent: text }),
+    el("div", { className: "row" }, btn(yes, () => close(true), "main"), btn(no || L("रहने दो", "Cancel"), () => close(false), "second"))]);
+
+  // Shown before every photo that leaves the device.
+  App.photoLeaves = who => App.confirm(L("आपकी फोटो आपके फोन से बाहर जा रही है", "Your photo is leaving your device"),
+    L(`यह फोटो ${who} को भेजी जा रही है।`, `This photo is being sent to ${who}.`), L("फोटो भेजो", "Send the photo"), L("मत भेजो", "Do not send"));
+
+  App.copyText = async (text, title, id) => {
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      await App.dialog(L("यहाँ से कॉपी करो", "Copy from here"), close => {
+        const box = el("textarea", { value: text, readOnly: true, rows: 8, onfocus() { box.select(); } });
+        return [box, btn(L("बंद करो", "Close"), () => close(), "second")];
+      });
+      return false;
+    }
+    Store.copied(id || "", title, text);
+    return true;
+  };
+  // A copy button that says "Copied" for a moment. getText may return "" to stop.
+  App.copyButton = (label, getText, title, id, cls) => {
+    const b = btn(label, async () => {
+      const text = getText(); if (!text) return;
+      if (await App.copyText(text, title, id)) { b.textContent = L("कॉपी हो गया", "Copied"); setTimeout(() => { b.textContent = label; }, 1800); }
+    }, cls || "main");
+    b.setAttribute("aria-live", "polite");
+    return b;
+  };
+
+  App.download = (name, content, type) => {
+    const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type: type || "text/plain;charset=utf-8" }));
+    el("a", { href: url, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+  App.fileName = title => title.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 50) || "prompt";
+  const cell = v => '"' + String(v).replace(/"/g, '""') + '"';
+  App.csv = rows => "\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n");
+  App.print = items => { $("print").replaceChildren(...items.map(([t, x]) => el("section", {}, el("h2", { textContent: t }), el("p", { textContent: x })))); print(); };
+
+  // Reads aloud with a voice stored on the device, so the text stays here.
+  App.speak = (text, node) => {
+    if (!root.speechSynthesis) return App.say(node, L("यह ब्राउज़र पढ़कर नहीं सुना सकता।", "This browser cannot read aloud."), true);
+    if (speechSynthesis.speaking) return speechSynthesis.cancel();
+    const v = speechSynthesis.getVoices().find(x => x.localService && x.lang.startsWith(App.lang));
+    if (!v) return App.say(node, L("फोन में इस भाषा की ऑफलाइन आवाज़ नहीं मिली। फोन की सेटिंग में “Text-to-speech” से आवाज़ डाउनलोड करो।", "No offline voice for this language. Add one in your device's text-to-speech settings."), true);
+    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; speechSynthesis.speak(u);
+  };
+
+  const Speech = root.SpeechRecognition || root.webkitSpeechRecognition;
+  App.canListen = !!Speech;
+  App.listen = async (lang, node) => {
+    const go = await App.confirm(L("आपकी आवाज़ आपके फोन से बाहर जा सकती है", "Your voice may leave your device"),
+      L("बोली हुई बात को शब्दों में बदलने के लिए आपकी आवाज़ ब्राउज़र की कंपनी को भेजी जाती है, जैसे Chrome में Google को।", "To turn speech into text, your voice is sent to the company that makes your browser, for example Google in Chrome."), L("बोलो", "Speak"));
+    if (!go) return "";
+    Store.sent("browser", "voice");
+    App.say(node, L("सुन रहे हैं…", "Listening…"));
+    return new Promise(done => {
+      const r = new Speech(); r.lang = lang === "en" ? "en-IN" : "hi-IN"; let heard = "", failed = false;
+      r.onresult = e => { heard = e.results[0][0].transcript; };
+      r.onerror = () => { failed = true; };
+      r.onend = () => { App.say(node, failed || !heard ? L("आवाज़ नहीं सुनाई दी। माइक की इजाज़त देखो और फिर कोशिश करो।", "Nothing was heard. Check the microphone permission and try again.") : "", failed || !heard); done(heard); };
+      r.start();
+    });
+  };
+
+  const onWeb = /^https?:$/.test(location.protocol);
+  App.linkTo = hash => location.href.split("#")[0] + "#" + hash;
+
+  App.showQR = text => App.dialog(L("QR कोड", "QR code"), close => {
+    const done = btn(L("बंद करो", "Close"), () => close(), "second");
+    try {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"] || (s => [...new TextEncoder().encode(s)]);
+      const q = qrcode(0, "L"); q.addData(text); q.make();
+      return [el("img", { className: "qr", src: q.createDataURL(6, 24), alt: L("QR कोड", "QR code") }), el("p", { textContent: L("दूसरे फोन के कैमरे से स्कैन करो।", "Scan it with another phone's camera.") }), done];
+    } catch { return [el("p", { textContent: L("यह प्रॉम्प्ट QR कोड के लिए बहुत लंबा है।", "This prompt is too long for a QR code.") }), done]; }
+  });
+
+  // The prompt as a picture, 1080 pixels wide.
+  App.card = async (title, text) => {
+    await Promise.all([document.fonts.load('700 56px "Baloo 2"', title), document.fonts.load("400 34px Mukta", text)]).catch(() => {});
+    const c = el("canvas", { width: 1080 }), g = c.getContext("2d"), W = 920;
+    const wrap = (font, s) => {
+      g.font = font; const out = [];
+      for (const para of s.split("\n")) { let line = ""; for (const w of para.split(" ")) { const next = line ? line + " " + w : w; if (g.measureText(next).width > W && line) { out.push(line); line = w; } else line = next; } out.push(line); }
+      return out;
+    };
+    const F1 = '700 56px "Baloo 2", sans-serif', F2 = "400 34px Mukta, sans-serif", a = wrap(F1, title), b = wrap(F2, text);
+    c.height = 200 + a.length * 76 + b.length * 54;
+    g.fillStyle = "#dfe7f7"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#fff"; g.fillRect(40, 40, 1000, c.height - 80);
+    g.fillStyle = "#202a6b"; g.fillRect(40, 40, 1000, 14);
+    let y = 140; g.font = F1; for (const l of a) { g.fillText(l, 80, y); y += 76; }
+    y += 14; g.font = F2; for (const l of b) { g.fillText(l, 80, y); y += 54; }
+    return new Promise(done => c.toBlob(done, "image/png"));
+  };
+
+  // Everything else you can do with a finished prompt. opts: { id, link, json }
+  App.more = (getText, title, opts = {}) => {
+    const use = (label, run) => btn(label, () => { const text = getText(); if (text) run(text); });
+    return App.fold(L("और विकल्प", "More options"), () => {
+      const st = App.status(), hash = () => (typeof opts.link === "function" ? opts.link() : opts.link);
+      const openWith = (name, url) => use(L(`कॉपी करके ${name} खोलो`, `Copy and open ${name}`), async text => { await App.copyText(text, title, opts.id); root.open(url, "_blank", "noopener"); });
+      return [el("div", { className: "tools" },
+        openWith("ChatGPT", "https://chatgpt.com/"), openWith("Gemini", "https://gemini.google.com/"),
+        use(L("यहीं AI से चलाओ", "Run with AI here"), text => { App.prefill = { tool: "ask", text }; location.hash = "ai"; }),
+        use(L("WhatsApp पर भेजो", "Send on WhatsApp"), text => { Store.sent("WhatsApp", "text"); root.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); }),
+        navigator.share && use(L("शेयर करो", "Share"), text => navigator.share({ title, text }).then(() => Store.sent("share", "text")).catch(() => {})),
+        opts.link && onWeb && btn(L("लिंक कॉपी करो", "Copy link"), async () => { if (await App.copyText(App.linkTo(hash()), title)) App.say(st, L("लिंक कॉपी हो गया।", "Link copied.")); }),
+        use(L("QR कोड", "QR code"), text => App.showQR(opts.link && onWeb ? App.linkTo(hash()) : text)),
+        use(L("इमेज कार्ड", "Image card"), async text => App.download(App.fileName(title) + ".png", await App.card(title, text))),
+        use(L("PDF या प्रिंट", "PDF or print"), text => App.print([[title, text]])),
+        use(L("टेक्स्ट फाइल", "Text file"), text => App.download(App.fileName(title) + ".txt", title + "\n\n" + text)),
+        use(L("Excel के लिए CSV", "CSV for Excel"), text => App.download(App.fileName(title) + ".csv", App.csv([[L("नाम", "Title"), L("प्रॉम्प्ट", "Prompt")], [title, text]]), "text/csv;charset=utf-8")),
+        use(L("JSON कॉपी करो", "Copy as JSON"), async text => { if (await App.copyText(opts.json ? opts.json() : JSON.stringify({ title, prompt: text }, null, 2), title + " (JSON)")) App.say(st, L("JSON कॉपी हो गया।", "JSON copied.")); }),
+        use(L("पढ़कर सुनाओ", "Read aloud"), text => App.speak(text, st)),
+        use(L("तुलना में डालो", "Add to compare"), text => { App.compare = [App.compare && App.compare[1] || "", text]; App.say(st, L("“मेरा” टैब की तुलना में डाल दिया।", "Added to Compare in the Mine tab.")); }),
+        use(L("“मेरा” में सेव करो", "Save to Mine"), text => { Store.add("saved", { title, text }); App.say(st, L("“मेरा” टैब में सेव हो गया।", "Saved in the Mine tab.")); })
+      ), st];
+    });
+  };
+
+  App.star = id => {
+    const b = btn("", () => { Store.toggleFav(id); draw(); }, "star");
+    const draw = () => { const on = Store.isFav(id); b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", L("पसंदीदा", "Favourite")); b.title = L("पसंदीदा", "Favourite"); };
+    draw(); return b;
+  };
+
+  // "Did it work?" and a private note, both kept on this device.
+  App.feedback = id => {
+    const st = App.status();
+    const yes = btn(L("काम कर गया", "It worked"), () => set("yes")), no = btn(L("काम नहीं किया", "It did not work"), () => set("no"));
+    const mark = () => { yes.setAttribute("aria-pressed", Store.data.votes[id] === "yes"); no.setAttribute("aria-pressed", Store.data.votes[id] === "no"); };
+    const set = v => { Store.data.votes[id] = Store.data.votes[id] === v ? "" : v; Store.save(); mark(); };
+    mark();
+    const note = el("textarea", { rows: 2, value: Store.data.notes[id] || "", placeholder: L("अपना नोट, सिर्फ़ इस फोन में रहेगा", "Your note, kept only on this device"), onchange() { Store.data.notes[id] = note.value; Store.save(); App.say(st, L("नोट सेव हो गया।", "Note saved.")); }, aria: { label: L("मेरा नोट", "My note") } });
+    return [el("div", { className: "tools" }, yes, no), note, st];
+  };
+
+  App.needText = p => (p.need === "photo" ? L("फोटो चाहिए", "Needs a photo") : p.need === "file" ? L("फाइल चाहिए", "Needs a file") : "");
+  App.needLong = p => (p.need === "photo" ? L("इसके साथ अपनी फोटो लगानी होगी। जिस AI में फोटो डालोगे, फोटो उसी के पास जाएगी। किसी और की फोटो हो तो पहले उनसे पूछ लो।", "Attach your photo with this prompt. The photo goes to whichever AI you put it in. If it shows someone else, ask them first.")
+    : p.need === "file" ? L("इसके साथ अपनी फाइल लगानी होगी। जिस AI में फाइल डालोगे, फाइल उसी के पास जाएगी।", "Attach your file with this prompt. The file goes to whichever AI you put it in.") : "");
+
+  // All prompts
+  App.fillable = [...PromptData.prompts, ...PackData.prompts];
+  App.ready = [...OccasionData, ...E.expand(ReadyData, App.fillable)];
+  App.festive = FestivalData.prompts;
+  App.find = id => App.fillable.find(p => p.id === id) || App.ready.find(p => p.id === id) || App.festive.find(p => p.id === id)
+    || Store.data.templates.map(E.fromTemplate).find(p => p.id === id);
+  App.open = p => { location.hash = Object.keys(p.s).length || p.cat === "mine" ? p.id : "ready?show=" + p.id; };
+  App.ofDay = () => { const all = [...App.ready, ...App.fillable], d = new Date(); return all[(Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) * 37) % all.length]; };
+  App.date = d => d.toLocaleDateString(App.ui === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
+  root.App = App;
+})(globalThis);

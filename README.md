@@ -1,24 +1,41 @@
 # Prompts library and engine
 
-तैयार AI प्रॉम्प्ट की लाइब्रेरी, हिंदी और अंग्रेज़ी में। प्रॉम्प्ट चुनो, पीली जगह भरो, कॉपी करो और ChatGPT, Gemini या Claude में डालो।
+तैयार AI प्रॉम्प्ट की लाइब्रेरी, हिंदी और अंग्रेज़ी में। साइट बिना इंटरनेट के चलती है। सिर्फ़ AI वाले फीचर को इंटरनेट चाहिए।
 
-तीन टैब हैं: **बदलकर कॉपी करो**, **सीधे कॉपी करो** (पूरे तैयार प्रॉम्प्ट) और **अपना प्रॉम्प्ट बनाओ**। अपना प्रॉम्प्ट भी बना सकते हो: रोल, कॉन्टेक्स्ट, एक्शन, आउटपुट और कंस्ट्रेंट्स भरो।
-
-**Connect with Google Gemini:** हर यूज़र अपनी Gemini API key जोड़ता है, फिर "AI से सुधारो" उसका प्रॉम्प्ट बेहतर करता है। key यूज़र के ब्राउज़र से सीधे Google को जाती है। रेपो में कोई key मत डालो।
-
-A static site: no build step, login, database or API key of your own.
-
-- Run it: open `index.html` in a browser.
-- Test it: `node --test tests/*.test.js`
-- Host it: upload the folder to any static host.
-
-| File | What it does |
+| टैब | काम |
 |---|---|
-| `prompts.js` | All categories and prompts. Add a prompt by copying an entry. |
-| `ready.js` | Ready-made prompts for the "just copy" tab, built from `prompts.js`. |
-| `builder-data.js` | Suggestions for the five-part prompt builder, per category. |
-| `engine.js` | Fills in a prompt, builds one from the five parts, and searches the library. |
-| `gemini.js` | Improves a prompt with the visitor's own Gemini key. Model names are at the top. |
-| `app.js`, `index.html`, `styles.css` | The page. |
+| सीधे कॉपी करो | पूरे तैयार प्रॉम्प्ट |
+| त्योहार | आने वाले त्योहार और हर एक के 4 प्रॉम्प्ट |
+| बदलकर कॉपी करो | पीली जगह बदलो और कॉपी करो |
+| अपना बनाओ | रोल, कॉन्टेक्स्ट, एक्शन, आउटपुट, कंस्ट्रेंट्स |
+| AI से करो | यूज़र की अपनी API key से: Gemini, Groq, OpenRouter, Mistral, या कंप्यूटर का Ollama |
+| सीखो | कोर्स, क्विज़, शब्दकोश |
+| मेरा | पसंदीदा, टेम्पलेट, चेन, गैलरी, बैकअप, और "फोन से बाहर क्या गया" |
+
+## Privacy rules this code keeps
+
+- Only `ai.js` sends anything to an AI company, and it records every send in the "What left this device" list.
+- Every photo shows "Your photo is leaving your device" and waits for a yes. Before text is sent, the page names the company it goes to.
+- Each person uses their own key. Never put a key in this repository.
+- Fonts and libraries are bundled, so the page loads nothing from other sites. A test checks this.
+
+## Work on it
+
+- Run: open `index.html`, or serve the folder with any web server (needed for offline use and installing).
+- After any change: `node tools/build.js`. It refreshes `sw.js` (offline files), `p/` (one page per prompt) and `dist/extension/` (load it unpacked in Chrome).
+- Test: `node --test tests/*.test.js`
+- Host: upload the folder to any static host.
+
+| File | What to edit it for |
+|---|---|
+| `prompts.js`, `packs.js` | Prompts with blanks |
+| `ready.js`, `occasions.js` | Complete prompts |
+| `festivals.js` | Festivals. **Add the moving dates for each new year here; 2027 is filled in.** |
+| `builder-data.js`, `looks.js` | Suggestions in the builder, and the ready chains |
+| `learn.js` | Lessons, quiz, glossary |
+| `ai.js` | AI companies and model names |
+| `embed.html` | "Prompt of the day" box to put in another page |
 
 Do not add prompts that put a real person's face or name into a picture or video without their consent.
+
+Fonts: Mukta and Baloo 2 (SIL Open Font License, in `fonts/`). QR codes: qrcode-generator by Kazuhiko Arase (MIT).
