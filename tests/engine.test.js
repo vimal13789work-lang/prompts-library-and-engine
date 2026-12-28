@@ -51,3 +51,13 @@ test("ready-made prompts are finished text in both languages", () => {
   for (const p of list) for (const l of ["hi", "en"]) assert.ok(p[l].length > 40 && !/[{}]|undefined/.test(p[l]), p.t[1]);
   assert.ok(E.search(list, "pie", "").length);
 });
+test("Gemini errors and answers are read correctly", () => {
+  const G = require("../gemini.js");
+  assert.equal(G.kindOf(400, { error: { details: [{ reason: "API_KEY_INVALID" }] } }), "key");
+  assert.equal(G.kindOf(403), "key");
+  assert.equal(G.kindOf(429), "limit");
+  assert.equal(G.kindOf(503), "busy");
+  assert.equal(G.kindOf(400, { error: { message: "bad" } }), "other");
+  assert.equal(G.textOf({ candidates: [{ content: { parts: [{ text: "hmm", thought: true }, { text: "Hello" }] } }] }), "Hello");
+  assert.equal(G.textOf({ promptFeedback: {} }), "");
+});

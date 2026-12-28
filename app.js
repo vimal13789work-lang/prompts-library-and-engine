@@ -28,6 +28,27 @@
     output: ["आउटपुट: नतीजा कैसा चाहिए?", "Output: what should the result look like?"],
     rules: ["कंस्ट्रेंट्स: किन बातों का ध्यान रखे?", "Constraints: what must it respect?"],
     ownRule: ["अपनी शर्त जोड़ो", "Add your own rule"], eg: ["जैसे: ", "For example: "],
+    connect: ["Connect with Google Gemini", "Connect with Google Gemini"], connected: ["Gemini जुड़ा है", "Gemini connected"],
+    gTitle: ["अपना Google Gemini जोड़ो", "Connect your own Google Gemini"], close: ["बंद करो", "Close"],
+    gOpen: ["Google AI Studio का पेज खोलो", "Open the Google AI Studio page"],
+    gSteps: [["और अपने Google अकाउंट से साइन इन करो।", "“Create API key” पर क्लिक करो।", "जो key बने उसे कॉपी करो।", "वापस यहाँ आकर नीचे पेस्ट करो।"],
+      ["and sign in with your Google account.", "Click “Create API key”.", "Copy the key it creates.", "Come back here and paste it below."]],
+    gKey: ["अपनी API key यहाँ पेस्ट करो", "Paste your API key here"], gSave: ["जोड़ो", "Connect"],
+    gRemember: ["इस ब्राउज़र में याद रखो। दूसरे लोग भी यह फोन या कंप्यूटर चलाते हों तो मत चुनो।", "Remember in this browser. Leave this off on a shared phone or computer."],
+    gForget: ["key हटाओ", "Remove key"], gChecking: ["key जाँच रहे हैं…", "Checking the key…"],
+    gDone: ["Gemini जुड़ गया। अब किसी भी प्रॉम्प्ट पर “AI से सुधारो” दबाओ।", "Gemini is connected. Press “Improve with AI” on any prompt."],
+    gGone: ["key इस ब्राउज़र से हट गई।", "The key was removed from this browser."],
+    gNote: ["key हमारे पास नहीं आती, आपके ब्राउज़र से सीधे Google को जाती है। मुफ़्त इस्तेमाल की लिमिट Google तय करता है। मुफ़्त प्लान में भेजा गया टेक्स्ट Google अपने प्रोडक्ट सुधारने में इस्तेमाल कर सकता है, इसलिए निजी जानकारी मत भेजो।",
+      "We never receive your key; it goes from your browser straight to Google. Google sets the free usage limit. On the free plan Google may use the text you send to improve its products, so do not send private information."],
+    improve: ["AI से सुधारो", "Improve with AI"], improving: ["Gemini प्रॉम्प्ट सुधार रहा है…", "Gemini is improving the prompt…"],
+    better: ["सुधरा हुआ प्रॉम्प्ट", "Improved prompt"], betterDone: ["प्रॉम्प्ट सुधर गया। पढ़ लो, चाहो तो बदल लो।", "Your improved prompt is ready. Read it and edit it if you like."],
+    betterCopy: ["सुधरा हुआ कॉपी करो", "Copy improved prompt"],
+    errKey: ["Google ने यह key नहीं मानी। पूरी key दोबारा कॉपी करके पेस्ट करो।", "Google did not accept this key. Copy the whole key again and paste it."],
+    errLimit: ["आपकी मुफ़्त लिमिट अभी पूरी हो गई है। थोड़ी देर बाद कोशिश करो।", "You have reached your free limit for now. Try again later."],
+    errBusy: ["Gemini अभी व्यस्त है। एक मिनट बाद कोशिश करो।", "Gemini is busy. Try again in a minute."],
+    errNetwork: ["Google तक नहीं पहुँच पाए। इंटरनेट देखो और फिर कोशिश करो।", "Could not reach Google. Check your internet and try again."],
+    errEmpty: ["Gemini ने कोई जवाब नहीं दिया। प्रॉम्प्ट थोड़ा बदलकर कोशिश करो।", "Gemini gave no answer. Change the prompt a little and try again."],
+    errOther: ["Gemini से प्रॉम्प्ट नहीं सुधर पाया। थोड़ी देर बाद कोशिश करो।", "Gemini could not improve the prompt. Try again later."],
     needPhoto: ["फोटो चाहिए", "Needs a photo"], needFile: ["फाइल चाहिए", "Needs a file"]
   };
 
@@ -48,7 +69,12 @@
     n.append(...kids);
     return n;
   }
-  function say(text, bad) { $("status").textContent = text; $("status").className = "status" + (bad ? " bad" : ""); }
+  // say("") means the prompt changed, so an older improved version no longer belongs to it.
+  let job = 0;
+  function say(text, bad) {
+    if (!text) { job++; $("better").hidden = true; $("improve").disabled = false; }
+    $("status").textContent = text; $("status").className = "status" + (bad ? " bad" : "");
+  }
 
   function drawChrome() {
     document.documentElement.lang = ui;
@@ -62,6 +88,7 @@
       if (id === tab) a.setAttribute("aria-current", "page");
       return a;
     }));
+    drawGemini();
     $("search-label").textContent = T("search");
     $("back").textContent = T("back");
     $("copy").textContent = T("copy");
@@ -71,6 +98,67 @@
       b.setAttribute("aria-pressed", c.id === cat);
       return b;
     }));
+  }
+
+  function gSay(text, bad) { $("g-status").textContent = text; $("g-status").className = "status" + (bad ? " bad" : ""); }
+  function drawGemini() {
+    const on = Gemini.connected();
+    $("connect").textContent = T(on ? "connected" : "connect");
+    $("g-title").textContent = T(on ? "connected" : "gTitle");
+    $("g-close").textContent = T("close");
+    $("g-form").hidden = on;
+    $("g-forget").hidden = !on;
+    $("g-forget").textContent = T("gForget");
+    const link = el("a", { href: $("connect").href, target: "_blank", rel: "noopener", textContent: T("gOpen") });
+    $("g-steps").replaceChildren(...T("gSteps").map((s, i) => i ? el("li", { textContent: s }) : el("li", {}, link, " " + s)));
+    $("g-key-label").textContent = T("gKey");
+    $("g-save").textContent = T("gSave");
+    $("g-remember-label").textContent = T("gRemember");
+    $("g-note").textContent = T("gNote");
+    $("improve").textContent = T("improve");
+    $("better-label").textContent = T("better");
+    $("better-copy").textContent = T("betterCopy");
+  }
+  function openGemini(focusId) {
+    $("gemini").hidden = false;
+    if (focusId) { $("gemini").scrollIntoView({ block: "start" }); $(focusId).focus({ preventScroll: true }); }
+  }
+  const errText = e => T({ key: "errKey", limit: "errLimit", busy: "errBusy", network: "errNetwork", empty: "errEmpty" }[e.kind] || "errOther");
+
+  async function connectGemini() {
+    if ($("g-save").disabled) return;
+    $("g-save").disabled = true;
+    gSay(T("gChecking"));
+    try {
+      await Gemini.connect($("g-key").value, $("g-remember").checked);
+      $("g-key").value = "";
+      drawGemini();
+      gSay(T("gDone"));
+    } catch (e) { gSay(errText(e), true); $("g-key").focus(); }
+    $("g-save").disabled = false;
+  }
+
+  async function improvePrompt() {
+    if (!Gemini.connected()) { gSay(""); return openGemini("g-title"); }
+    const text = finished();
+    if (!text) return;
+    say("");
+    const mine = job;
+    $("improve").disabled = true;
+    say(T("improving"));
+    try {
+      const better = await Gemini.improve(text);
+      if (mine !== job) return; // the prompt changed while Gemini was working
+      $("better-text").value = better;
+      $("better-text").lang = lang;
+      $("better").hidden = false;
+      say(T("betterDone"));
+    } catch (e) {
+      if (mine !== job) return;
+      say(errText(e), true);
+      if (e.kind === "key") { Gemini.forget(); drawGemini(); gSay(errText(e), true); openGemini("g-title"); }
+    }
+    $("improve").disabled = false;
   }
 
   function drawList() {
@@ -210,17 +298,26 @@
   }
   addEventListener("hashchange", () => route(true));
 
-  async function copy() {
+  // The finished prompt, or "" after pointing at the part that is still empty.
+  function finished() {
     const { text, missing } = building ? E.compose(B[buildCat], build, lang) : E.fill(current, stateOf(current), lang);
     if (building && missing.length) {
       $("b-action").classList.add("empty"); $("b-action").focus();
-      return say(T("fillIn") + T("action"), true);
+      say(T("fillIn") + T("action"), true);
+      return "";
     }
     if (missing.length) {
       const c = $("sentence").querySelector(`[data-slot="${missing[0]}"]`);
       c.classList.add("empty"); c.focus();
-      return say(T("fillIn") + E.at(current.s[missing[0]].l, ui), true);
+      say(T("fillIn") + E.at(current.s[missing[0]].l, ui), true);
+      return "";
     }
+    return text;
+  }
+
+  async function copy() {
+    const text = finished();
+    if (!text) return;
     try { await navigator.clipboard.writeText(text); say(T("copied")); }
     catch {
       say(T("fail"), true);
@@ -231,6 +328,17 @@
   }
 
   $("copy").onclick = copy;
+  $("improve").onclick = improvePrompt;
+  $("better-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("better-text").value); say(T("copied")); }
+    catch { $("better-text").select(); }
+  };
+  // Not connected: the link opens Google's page and the steps wait here. Connected: it only opens the panel.
+  $("connect").onclick = e => { if (Gemini.connected()) e.preventDefault(); gSay(""); openGemini("g-title"); };
+  $("g-close").onclick = () => { $("gemini").hidden = true; $("connect").focus(); };
+  $("g-save").onclick = connectGemini;
+  $("g-key").onkeydown = e => { if (e.key === "Enter") connectGemini(); };
+  $("g-forget").onclick = () => { Gemini.forget(); drawGemini(); gSay(T("gGone")); $("g-title").focus(); };
   $("back").onclick = () => { location.hash = "fill"; };
   $("search").oninput = drawList;
   $("ui-lang").onclick = () => { ui = ui === "hi" ? "en" : "hi"; store.set("ui", ui); drawChrome(); drawList(); drawWork(); };
