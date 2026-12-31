@@ -31,7 +31,7 @@ self.addEventListener("fetch", e => {
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const example = (p, l) => { const st = {}; for (const [k, s] of Object.entries(p.s)) if (s.x) st[k] = { own: E.at(s.x, l) }; return Object.keys(p.s).length ? E.fill(p, st, l).text : p[l]; };
 fs.rmSync(at("p"), { recursive: true, force: true }); fs.mkdirSync(at("p"));
-const page = (title, desc, body) => `<!doctype html>\n<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../styles.css"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2606226358389414" crossorigin="anonymous"></script></head><body><main class="page">${body}</main></body></html>\n`;
+const page = (title, desc, body) => `<!doctype html>\n<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="../styles.css"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2606226358389414" crossorigin="anonymous"></script><meta name="google-adsense-account" content="ca-pub-2606226358389414"></head><body><main class="page">${body}</main></body></html>\n`;
 const all = [...fill, ...ready];
 for (const p of all) {
   const link = "../#" + (Object.keys(p.s).length ? p.id : "ready?show=" + p.id);
